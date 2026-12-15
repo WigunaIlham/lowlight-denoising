@@ -34,13 +34,25 @@ python -m pytest
 ## Data preparation
 
 Download SIDD-Small (sRGB) and the SIDD Validation `.mat` blocks yourself; no data is stored in
-this repository. `--sidd-root` must point at `SIDD_Small_sRGB_Only/Data`, because the scene
+this repository. SIDD-Small is also on Kaggle as `rajat95gupta/smartphone-image-denoising-dataset`
+(about 6.2 GB, 160 pairs; it does **not** include the Validation `.mat` blocks):
+
+```python
+import kagglehub
+path = kagglehub.dataset_download("rajat95gupta/smartphone-image-denoising-dataset")
+# --sidd-root is then <path>/SIDD_Small_sRGB_Only/Data
+```
+ `--sidd-root` must point at `SIDD_Small_sRGB_Only/Data`, because the scene
 folders are scanned as direct children of that directory. Then build the patch caches:
 
 ```bash
 python scripts/prepare_data.py --sidd-root /path/to/SIDD_Small_sRGB_Only/Data \
-    --out data/patches --val-frac 0.1 --test-frac 0.2
+    --out data/patches --val-frac 0.1 --test-frac 0.2 --workers 8
 ```
+
+`--workers N` cuts pairs in N parallel processes (default 1; 12 workers take about 5 minutes on a
+16-thread CPU). The caches are about 33k patch pairs, so keep `--out` off a synced folder such as
+OneDrive.
 
 Scenes are split by scene number (never by patch): the test group is drawn first (`--test-frac`),
 then the val group from the remainder (`--val-frac`); the rest is train. This writes, under
@@ -91,11 +103,18 @@ checkpoint run twice). When plotting, dedupe by step keeping the last row, for e
 `pd.read_csv("log.csv").drop_duplicates("step", keep="last")`.
 
 `--max-steps` caps the absolute step counter (resuming from step 10 with `--max-steps 15` runs
-5 more steps). The cosine schedule always uses `num_iters` from the config.
+5 more steps) and validates at its final step, so `best.pt` (and for C `step_<N>.pt`) is
+written. The cosine schedule always uses `num_iters` from the config.
 
 ## Kaggle runbook
 
 Kaggle sessions are time-limited, so train in batch mode and resume across versions.
+
+`kaggle/train_on_kaggle.ipynb` automates the steps below: it attaches the public SIDD-Small Kaggle
+dataset directly (no patch upload needed), builds the patch caches in `/tmp`, writes a copy of the
+config with Kaggle paths, copies the previous output for `--resume`, and runs `scripts/train.py
+--max-hours 11.5`. Edit the parameter cell (`MODEL`, `MAX_STEPS`, `NUM_ITERS`, `RESUME_FROM`,
+`B_BEST`) and run it with **Save Version**. The manual steps are:
 
 1. Upload the patch cache (`data/patches/`) as a Kaggle Dataset and the repository as a second
    Kaggle Dataset. Never put Kaggle tokens or other secrets in the repository.

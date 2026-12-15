@@ -73,3 +73,14 @@ def test_gan_existing_run_is_protected_unless_overwrite(tiny_gan_cfg):
     out = train_gan(tiny_gan_cfg, max_steps=1, overwrite=True, device="cpu")
     assert out["step"] == 1
     assert pd.read_csv(Path(tiny_gan_cfg.out_dir) / "log.csv").step.tolist() == [1]
+
+
+def test_gan_max_steps_stop_validates_and_saves_step_ckpt(tiny_gan_cfg):
+    from pathlib import Path
+
+    import pandas as pd
+
+    train_gan(tiny_gan_cfg, max_steps=tiny_gan_cfg.val_every + 2, device="cpu")
+    log = pd.read_csv(Path(tiny_gan_cfg.out_dir) / "log.csv")
+    assert not pd.isna(log.val_psnr.iloc[-1])
+    assert (Path(tiny_gan_cfg.out_dir) / f"step_{tiny_gan_cfg.val_every + 2}.pt").exists()

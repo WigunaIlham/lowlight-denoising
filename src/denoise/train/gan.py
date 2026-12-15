@@ -167,7 +167,7 @@ def train_gan(
 
             val = float("nan")
             stop = wall_time_up(start_t, max_hours)
-            if step % cfg.val_every == 0 or step == cfg.num_iters or stop:
+            if step % cfg.val_every == 0 or step == target or stop:
                 val = validate(model, val_loader, device)
                 if math.isfinite(val) and val > best_psnr:
                     best_psnr = val

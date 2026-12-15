@@ -99,3 +99,10 @@ def test_existing_run_is_protected_unless_resume_or_overwrite(tiny_cfg):
     assert out["step"] == 2
     assert not list(out_dir.glob("step_*.pt"))
     assert pd.read_csv(out_dir / "log.csv").step.tolist() == [1, 2]
+
+
+def test_max_steps_stop_validates_and_writes_best_pt(tiny_cfg):
+    out = train_supervised(tiny_cfg, max_steps=tiny_cfg.val_every + 2, device="cpu")
+    log = pd.read_csv(Path(tiny_cfg.out_dir) / "log.csv")
+    assert not pd.isna(log.val_psnr.iloc[-1])
+    assert torch.load(Path(tiny_cfg.out_dir) / "best.pt", map_location="cpu")["step"] in (tiny_cfg.val_every, out["step"])
