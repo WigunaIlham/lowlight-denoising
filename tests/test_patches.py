@@ -44,3 +44,21 @@ def test_atomic_writes_leave_no_temp_files(tmp_path, pair_600x520):
     for sub in ("noisy", "gt"):
         names = [f.name for f in (out / sub).iterdir()]
         assert len(names) == 4 and all(n.endswith(".png") and not n.startswith(".") for n in names)
+
+
+def test_parallel_workers_match_serial(tmp_path, pair_600x520):
+    from dataclasses import replace
+
+    folder2 = pair_600x520.noisy.parent.with_name("0002_002_S6_00100_00060_3200_N")
+    folder2.mkdir()
+    for f in (pair_600x520.noisy, pair_600x520.gt):
+        (folder2 / f.name).write_bytes(f.read_bytes())
+    pair2 = replace(pair_600x520, noisy=folder2 / pair_600x520.noisy.name, gt=folder2 / pair_600x520.gt.name)
+    serial = build_patch_cache([pair_600x520, pair2], tmp_path / "s")
+    parallel = build_patch_cache([pair_600x520, pair2], tmp_path / "p", workers=2)
+    assert serial == parallel == 8
+    for sub in ("noisy", "gt"):
+        s_files = sorted((tmp_path / "s" / sub).iterdir())
+        p_files = sorted((tmp_path / "p" / sub).iterdir())
+        assert [f.name for f in s_files] == [f.name for f in p_files]
+        assert all(a.read_bytes() == b.read_bytes() for a, b in zip(s_files, p_files))

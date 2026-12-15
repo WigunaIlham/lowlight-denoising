@@ -25,6 +25,7 @@ def prepare(
     size: int = 256,
     stride: int = 256,
     overwrite: bool = False,
+    workers: int = 1,
 ) -> dict[str, int]:
     """Write out/{train,val,test,test_lowlight} caches and out/split.json; return patch counts.
 
@@ -73,8 +74,8 @@ def prepare(
     out.mkdir(parents=True, exist_ok=True)
     split_path.write_text(json.dumps(split, indent=2))
 
-    counts = {k: build_patch_cache(v, out / k, size, stride) for k, v in groups.items()}
-    counts["test_lowlight"] = build_patch_cache(test_low, out / "test_lowlight", size, stride)
+    counts = {k: build_patch_cache(v, out / k, size, stride, workers) for k, v in groups.items()}
+    counts["test_lowlight"] = build_patch_cache(test_low, out / "test_lowlight", size, stride, workers)
     split["counts"] = counts
     split["scenes"]["test_lowlight"] = sorted({p.scene for p in test_low})
     split_path.write_text(json.dumps(split, indent=2))
@@ -90,9 +91,10 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--size", type=int, default=256)
     ap.add_argument("--stride", type=int, default=256)
+    ap.add_argument("--workers", type=int, default=1, help="parallel processes for patch cutting")
     ap.add_argument("--overwrite", action="store_true", help="delete existing caches in --out first")
     a = ap.parse_args()
-    counts = prepare(a.sidd_root, a.out, a.val_frac, a.test_frac, a.seed, a.size, a.stride, a.overwrite)
+    counts = prepare(a.sidd_root, a.out, a.val_frac, a.test_frac, a.seed, a.size, a.stride, a.overwrite, a.workers)
     scenes = json.loads((Path(a.out) / "split.json").read_text())["scenes"]
     for name, n in counts.items():
         print(f"{name}: {n} patch pairs, scenes {scenes[name]}")
