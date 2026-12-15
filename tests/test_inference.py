@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -83,6 +84,9 @@ def _app_with_config(tmp_path, monkeypatch, ckpt):
     cfg = tmp_path / "config.yaml"
     cfg.write_text(yaml.safe_dump({"ckpt": str(ckpt), "model_name": "nafnet_lite", "model_kwargs": TINY}))
     monkeypatch.setenv("DENOISE_APP_CONFIG", str(cfg))
+    # AppTest replaces sys.modules["__main__"] with the app; restore it so later spawned
+    # worker processes (Windows) do not re-run the app script as their main module.
+    monkeypatch.setitem(sys.modules, "__main__", sys.modules["__main__"])
     return AppTest.from_file(APP, default_timeout=60).run()
 
 
