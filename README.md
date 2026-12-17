@@ -143,6 +143,15 @@ of `configs/c_gan.yaml` to where `best.pt` is mounted, for example
 `/kaggle/input/b-nafnet-output/runs/b_nafnet/best.pt`. When resuming C, `init_from` is only used
 for the first session; the resume restores everything from `last.pt`.
 
+## Colab runbook
+
+`colab/train_on_colab.ipynb` is the Google Colab equivalent of the Kaggle notebook. Open it from GitHub
+(Colab > File > Open notebook > GitHub), choose a **T4 GPU** runtime and add the Colab Secrets
+`KAGGLE_USERNAME` / `KAGGLE_KEY` (used once to download SIDD-Small). The patch cache (`patches.tar`) and all
+checkpoints live on Google Drive in `MyDrive/lowlight-denoising`, so after a disconnect just re-run all cells:
+`--resume` is added automatically when `runs/<model>/last.pt` exists. The parameters (`MODEL`, `MAX_STEPS`,
+`NUM_ITERS`, `B_BEST`) match the Kaggle notebook. For the pilot, delete `runs/<model>` on Drive before the real run.
+
 ## Pilot and num_iters
 
 `num_iters` must be identical for A and B and is chosen from a short pilot (plan Task 7, Step 7).
