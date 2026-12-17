@@ -6,7 +6,7 @@ val_dir: data/patches/val
 out_dir: runs/b_nafnet
 patch_size: 128
 batch_size: 16
-num_iters: 100000  # placeholder, overwritten after the pilot (Task 7 Step 7)
+num_iters: 80000  # set from pilot: 0.1458 s/it (A) on Colab T4, ~3.2 h
 lr: 1.0e-3
 lr_min: 1.0e-6
 seed: 42
